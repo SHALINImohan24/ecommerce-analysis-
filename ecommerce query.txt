@@ -1,0 +1,148 @@
+CREATE DATABASE ecommerce_db;
+USE ecommerce_db;
+CREATE TABLE list_of_orders (
+  order_id VARCHAR(50),
+  order_date VARCHAR(20),
+  customer_name VARCHAR(100),
+  state VARCHAR(50),
+  city VARCHAR(50)
+);
+
+SELECT COUNT(*) FROM list_of_orders;
+
+CREATE TABLE order_details (
+  order_id VARCHAR(50),
+  amount DECIMAL(10,2),
+  profit DECIMAL(10,2),
+  quantity INT,
+  category VARCHAR(50),
+  sub_category VARCHAR(50)
+);
+SELECT COUNT(*) FROM order_details;
+
+CREATE TABLE sales_target (
+  month_of_order_date VARCHAR(20),
+  category VARCHAR(50),
+  target DECIMAL(10,2)
+);
+SELECT COUNT(*) FROM sales_target;
+SELECT *
+FROM list_of_orders o
+INNER JOIN order_details d
+ON o.order_id = d.order_id;
+
+SELECT
+  o.order_id,
+  o.order_date,
+  o.state,
+  o.city,
+  d.category,
+  d.sub_category,
+  d.quantity,
+  d.amount,
+  d.profit
+FROM list_of_orders o
+JOIN order_details d
+ON o.order_id = d.order_id;
+
+SELECT SUM(amount) AS total_sales
+FROM order_details;
+
+SELECT
+  o.state,
+  SUM(d.amount) AS total_sales
+FROM list_of_orders o
+JOIN order_details d
+ON o.order_id = d.order_id
+GROUP BY o.state
+ORDER BY total_sales DESC;
+
+SELECT
+  category,
+  SUM(profit) AS total_profit
+FROM order_details 
+GROUP BY category
+ORDER BY total_profit DESC;
+
+SELECT
+  SUBSTRING(o.order_date, 2, 7) AS month,
+  d.category,
+  SUM(d.amount) AS actual_sales
+FROM list_of_orders o
+JOIN order_details d
+ON o.order_id = d.order_id
+GROUP BY month, d.category;
+
+SELECT order_id, COUNT(*)
+FROM order_details
+GROUP BY order_id
+HAVING COUNT(*) > 1;
+
+SELECT *
+FROM order_details
+WHERE amount < 0 OR quantity <= 0;
+
+SELECT SUM(amount) AS total_sales
+FROM order_details;
+
+SELECT SUM(profit) AS total_profit
+FROM order_details;
+
+SELECT 
+  (SUM(profit) / SUM(amount)) * 100 AS profit_margin_pct
+FROM order_details;
+
+SELECT 
+  o.state,
+  SUM(d.amount) AS total_sales
+FROM list_of_orders o
+JOIN order_details d
+ON o.order_id = d.order_id
+GROUP BY o.state
+ORDER BY total_sales DESC
+LIMIT 5;
+
+SELECT 
+  category,
+  SUM(profit) AS total_profit
+FROM order_details
+GROUP BY category
+ORDER BY total_profit;
+
+SELECT 
+  o.state,
+  SUM(d.profit) AS total_profit
+FROM list_of_orders o
+JOIN order_details d
+GROUP BY state
+ORDER BY total_profit desc ;
+
+SELECT
+  t.month_of_order_date,
+  t.category,
+  SUM(d.amount) AS actual_sales,
+  t.target,
+  (SUM(d.amount) - t.target) AS variance
+FROM list_of_orders o
+JOIN order_details d
+ON o.order_id = d.order_id
+JOIN sales_target t
+ON SUBSTRING(o.order_date, 4, 7) = t.month_of_order_date
+AND d.category = t.category
+GROUP BY t.month_of_order_date, t.category, t.target;
+
+CREATE VIEW sales_analysis AS
+SELECT
+  o.order_id,
+  STR_TO_DATE(o.order_date, '%d-%m-%Y') AS order_date,
+  o.state,
+  o.city,
+  d.category,
+  d.sub_category,
+  d.quantity,
+  d.amount,
+  d.profit
+FROM list_of_orders o
+JOIN order_details d
+ON o.order_id = d.order_id;
+
